@@ -9,7 +9,7 @@ require 'sinatra/reloader'
 
 $LOAD_PATH << File.join(__dir__, "lib")
 
-CACHE_DIR = File.join(__dir__, "tmp", "cache")
+CACHE_DIR = ENV.fetch("CACHE_DIR") { File.join(__dir__, "tmp", "cache") }
 
 if !File.directory?(CACHE_DIR)
   FileUtils.mkdir_p(CACHE_DIR)
