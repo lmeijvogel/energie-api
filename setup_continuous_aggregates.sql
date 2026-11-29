@@ -85,12 +85,13 @@ SELECT add_continuous_aggregate_policy('generation_hourly_ca',
 -- Temperatures: MAX per room per hour
 -- ============================================================
 CREATE MATERIALIZED VIEW temperatures_hourly_ca
-WITH (timescaledb.continuous) AS
+WITH (timescaledb.continuous, timescaledb.materialized_only = false) AS
 SELECT
   time_bucket('1 hour', created, 'Europe/Amsterdam') AS bucket,
-  MAX(huiskamer) AS huiskamer,
-  MAX(tuinkamer) AS tuinkamer,
-  MAX(zolder)    AS zolder
+  MAX(huiskamer)  AS huiskamer,
+  MAX(tuinkamer)  AS tuinkamer,
+  MAX(zolder)     AS zolder,
+  MAX(slaapkamer) AS slaapkamer
 FROM temperatures
 GROUP BY bucket
 WITH NO DATA;
