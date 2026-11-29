@@ -17,6 +17,7 @@ end
 
 require "water_measurement_store"
 require "temperature_rows"
+require "usage_query"
 require "current_water_usage_calculator"
 
 Dotenv.load
@@ -302,16 +303,6 @@ class App < Sinatra::Base
                   WINDOW ordered_meter AS (ORDER BY bucket)
                   ORDER BY bucket;
 
-    QUERY
-  end
-
-  def query_for_usage_source(ca_view, field)
-    <<~QUERY
-                  SELECT time_bucket($3::interval, bucket, 'Europe/Amsterdam') AS bucket,
-                    SUM(#{field}) AS usage
-                  FROM #{ca_view}
-                  WHERE $1::timestamp <= bucket AND bucket < $2::timestamp
-                  GROUP BY bucket ORDER BY bucket
     QUERY
   end
 
