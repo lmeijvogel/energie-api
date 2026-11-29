@@ -16,6 +16,7 @@ if !File.directory?(CACHE_DIR)
 end
 
 require "water_measurement_store"
+require "temperature_rows"
 require "current_water_usage_calculator"
 
 Dotenv.load
@@ -151,20 +152,36 @@ class App < Sinatra::Base
                   SELECT time_bucket($3::interval, bucket, 'Europe/Amsterdam') AS bucket,
                     MAX(huiskamer) AS huiskamer,
                     MAX(tuinkamer) AS tuinkamer,
-                    MAX(zolder) AS zolder
+                    MAX(zolder) AS zolder,
+                    MAX(slaapkamer) AS slaapkamer
                   FROM temperatures_hourly_ca
-                  WHERE $1::timestamp < bucket AND bucket < $2::timestamp
+                  WHERE $1::timestamp <= bucket AND bucket <= $2::timestamp
+                  GROUP BY bucket ORDER BY bucket
+      QUERY
+      result = connection.exec(query, [start, stop, bucket_size])
+
+      result.map {|entry| temperature_row(entry) }.to_json
+    end
+  end
+
+  # Not cached: KNMI data arrives a day or two late.
+  # Must stay above the catch-all '/api/:field/:period/...' route.
+  get '/api/weather/outside/:period/:year/?:month?/?:day?' do
+    # Without a field name the buckets are hour / day / month, matching the bar charts.
+    start, stop, bucket_size = get_query_range(params)
+
+    with_pg do |connection|
+      query = <<~QUERY
+                  SELECT time_bucket($3::interval, created, 'Europe/Amsterdam') AS bucket,
+                    AVG(temperature) AS temperature
+                  FROM weather
+                  WHERE $1::timestamp <= created AND created <= $2::timestamp
                   GROUP BY bucket ORDER BY bucket
       QUERY
       result = connection.exec(query, [start, stop, bucket_size])
 
       result.map do |entry|
-        {
-          timestamp: entry["bucket"],
-          huiskamer: entry["huiskamer"].to_f / 10,
-          tuinkamer: entry["tuinkamer"].to_f / 10,
-          zolder: entry["zolder"].to_f / 10
-        }
+        { timestamp: entry["bucket"], buiten: (entry["temperature"].to_f / 10).round(1) }
       end.to_json
     end
   end
