@@ -156,7 +156,7 @@ class App < Sinatra::Base
                     MAX(slaapkamer) AS slaapkamer
                   FROM temperatures_hourly_ca
                   WHERE $1::timestamp <= bucket AND bucket <= $2::timestamp
-                  GROUP BY bucket ORDER BY bucket
+                  GROUP BY 1 ORDER BY 1
       QUERY
       result = connection.exec(query, [start, stop, bucket_size])
 
